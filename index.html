@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>121</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0D1233"><link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="121">
+<link rel="apple-touch-icon" href="icons/icon-180.png"><link rel="icon" href="icons/icon-192.png">
+<style>
+@font-face{font-family:'Big Shoulders Display';font-weight:800 900;font-display:swap;src:url(fonts/bsd.woff2) format('woff2')}
+@font-face{font-family:Inter;font-weight:500 800;font-display:swap;src:url(fonts/inter.woff2) format('woff2')}
+@font-face{font-family:Inter;font-weight:500 800;font-display:swap;src:url(fonts/inter-b.woff2) format('woff2');unicode-range:U+0370-03FF}
+html,body{margin:0;background:#0D1233}
+#lock{min-height:100vh;display:grid;place-items:center;font-family:Inter,system-ui,sans-serif;color:#FFF4DC;background:radial-gradient(rgba(143,176,240,.13) 1.2px,transparent 1.6px) 0 0/9px 9px,repeating-linear-gradient(115deg,#0D1233 0 150px,#121A45 150px 300px)}
+#lock form{width:min(300px,84vw);display:none}#lock b{display:block;font:900 96px 'Big Shoulders Display',sans-serif;color:#FFB52E;text-shadow:5px 5px 0 #E2552B;transform:skew(-7deg) rotate(-3deg);margin-bottom:18px}
+#lock input{width:100%;box-sizing:border-box;font:700 18px Inter,sans-serif;padding:13px 12px;border:3px solid #FFB52E;border-radius:0;background:#1C2466;color:#FFF4DC}
+#lock button{width:100%;margin-top:10px;font:900 26px 'Big Shoulders Display',sans-serif;letter-spacing:1.5px;padding:13px 0;border:0;background:#2FB463;color:#0D1233;clip-path:polygon(3% 0,100% 0,97% 100%,0 100%)}
+#lock p{min-height:20px;font-weight:700;font-size:14px;color:#FF8E7A;margin:10px 0 0}
+</style></head><body>
+<div id="lock"><form autocomplete="off"><b>121</b><input id="pw" type="password" placeholder="Passphrase" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Passphrase"><button>OPEN</button><p id="msg"></p></form></div>
+<script>
+(async () => {
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  const $ = q => document.querySelector(q), form = $('#lock form'), msg = $('#msg');
+  const idb = () => new Promise((ok, no) => { const r = indexedDB.open('v121', 1); r.onupgradeneeded = () => r.result.createObjectStore('k'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+  const kget = async () => { try { const d = await idb(); return await new Promise(ok => { const q = d.transaction('k').objectStore('k').get('key'); q.onsuccess = () => ok(q.result || null); q.onerror = () => ok(null); }); } catch (e) { return null; } };
+  const kput = async k => { try { const d = await idb(); await new Promise(ok => { const t = d.transaction('k', 'readwrite'); t.objectStore('k').put(k, 'key'); t.oncomplete = ok; t.onerror = ok; }); } catch (e) {} };
+  let buf; try { buf = new Uint8Array(await (await fetch('app.bin')).arrayBuffer()); } catch (e) { form.style.display = 'block'; msg.textContent = 'No connection yet. Open it once online.'; return; }
+  const open = async key => JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: buf.subarray(16, 28) }, key, buf.subarray(28))));
+  const derive = async pass => crypto.subtle.deriveKey({ name: 'PBKDF2', salt: buf.subarray(0, 16), iterations: 600000, hash: 'SHA-256' }, await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey']), { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  const un = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
+  const boot = (B, key) => {
+    window.VAULT = { enc: async s => { const iv = crypto.getRandomValues(new Uint8Array(12)), ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(s))), o = new Uint8Array(12 + ct.length); o.set(iv); o.set(ct, 12); return o; },
+      dec: async u => new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u.subarray(0, 12) }, key, u.subarray(12))) };
+    window.IMG = {}; for (const n in B.img) IMG[n] = URL.createObjectURL(new Blob([un(B.img[n])], { type: 'image/png' }));
+    const st = document.createElement('style'); st.textContent = B.css; document.head.appendChild(st);
+    $('#lock').remove(); document.body.insertAdjacentHTML('beforeend', B.body);
+    const sc = document.createElement('script'); sc.textContent = B.js; document.body.appendChild(sc);
+  };
+  let key = await kget();
+  if (key) { try { return boot(await open(key), key); } catch (e) { key = null; } }
+  form.style.display = 'block'; $('#pw').focus();
+  form.addEventListener('submit', async e => { e.preventDefault(); msg.textContent = ''; const pass = $('#pw').value.toLowerCase().replace(/[^a-z0-9]/g, ''); if (!pass) return;
+    try { const k = await derive(pass), B = await open(k); await kput(k); boot(B, k); } catch (err) { msg.textContent = 'Not the passphrase.'; } });
+})();
+</script></body></html>

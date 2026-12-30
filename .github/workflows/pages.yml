@@ -1,0 +1,28 @@
+name: Put online
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  online:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-22.04, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    environment: github-pages
+    steps:
+      - uses: actions/checkout@v4
+      - shell: bash
+        run: mkdir _site && cp -r app.bin fonts icons index.html manifest.webmanifest robots.txt sw.js _site/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          name: site-${{ matrix.os }}
+      - uses: actions/deploy-pages@v4
+        with:
+          artifact_name: site-${{ matrix.os }}
